@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roller Coaster Polynomials</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c232c;--line:#30363d;--text:#e6edf3;--muted:#8b949e;--g:#ff7b54;--f:#4cc9f0;--grid:#21262d;--axis:#6e7681}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:20px 16px 8px;max-width:1100px;margin:auto}
+h1{margin:0 0 4px;font-size:clamp(1.3rem,4vw,1.9rem)}
+header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:8px 16px 32px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,label.tg{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;user-select:none}
+button:hover,label.tg:hover{background:var(--panel2)}
+button:focus-visible,input:focus-visible+span{outline:2px solid #58a6ff;outline-offset:2px}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block}
+.sp{flex:1}
+.wrap{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:min(68vh,560px);min-height:320px;touch-action:none}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
+canvas.drag{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;background:rgba(13,17,23,.94);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.82rem;white-space:nowrap;display:none}
+#readout{color:var(--muted);font-size:.85rem;margin:8px 2px;font-variant-numeric:tabular-nums;min-height:1.2em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;border-top:3px solid var(--c)}
+.card h2{margin:0 0 6px;font-size:1.05rem}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--panel2);padding:8px 10px;border-radius:8px;margin:8px 0;overflow-x:auto}
+.card ul{margin:8px 0 0;padding-left:18px;color:#c9d1d9;line-height:1.6;font-size:.93rem}
+.note{color:var(--muted);font-size:.88rem;margin-top:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <h1>Roller Coaster Polynomials</h1>
+  <p>A cubic hill-and-valley section that flows smoothly into a quadratic arch at (2, 0).</p>
+</header>
+<main>
+  <div class="toolbar">
+    <label class="tg"><input type="checkbox" id="showG" checked> <span class="sw" style="background:var(--g)"></span> Cubic g(x)</label>
+    <label class="tg"><input type="checkbox" id="showF" checked> <span class="sw" style="background:var(--f)"></span> Quadratic f(x)</label>
+    <label class="tg"><input type="checkbox" id="showExt"> Dashed extensions</label>
+    <span class="sp"></span>
+    <button id="zin" aria-label="Zoom in">＋ Zoom in</button>
+    <button id="zout" aria-label="Zoom out">－ Zoom out</button>
+    <button id="reset" aria-label="Reset view">Reset</button>
+  </div>
+  <div class="wrap" id="wrap">
+    <canvas id="cv" role="img" aria-label="Graph of the cubic g and quadratic f functions"></canvas>
+    <div id="tip"></div>
+  </div>
+  <div id="readout">Hover or tap the graph to inspect coordinates. Drag to pan, scroll or pinch to zoom.</div>
+
+  <div class="cards">
+    <section class="card" style="--c:var(--g)">
+      <h2>Function 1 — Cubic</h2>
+      <div class="eq">g(x) = x³ − x² − 4x + 4</div>
+      <div>Domain: −2 ≤ x ≤ 2 &nbsp;·&nbsp; Factored: (x + 2)(x − 1)(x − 2)</div>
+      <ul>
+        <li>Zeros: (−2, 0), (1, 0), (2, 0)</li>
+        <li>Y-intercept: (0, 4)</li>
+        <li>Local maximum ≈ (−0.869, 6.065)</li>
+        <li>Local minimum ≈ (1.535, −0.879)</li>
+        <li>End behavior: as x → −∞, g(x) → −∞; as x → +∞, g(x) → +∞ (shown by the dashed extension).</li>
+      </ul>
+    </section>
+    <section class="card" style="--c:var(--f)">
+      <h2>Function 2 — Quadratic</h2>
+      <div class="eq">f(x) = −x² + 8x − 12</div>
+      <div>Domain: 2 ≤ x ≤ 6 &nbsp;·&nbsp; Factored: −(x − 2)(x − 6)</div>
+      <ul>
+        <li>Zeros: (2, 0), (6, 0)</li>
+        <li>Y-intercept: (0, −12), outside the restricted domain</li>
+        <li>Vertex: (4, 4)</li>
+        <li>Axis of symmetry: x = 4</li>
+        <li>Opens downward (a = −1).</li>
+      </ul>
+    </section>
+    <section class="card" style="--c:#a371f7">
+      <h2>The smooth join at (2, 0)</h2>
+      <div class="eq">g(2) = f(2) = 0 &nbsp; g′(2) = f′(2) = 4</div>
+      <ul>
+        <li>g′(x) = 3x² − 2x − 4, so g′(2) = 4</li>
+        <li>f′(x) = −2x + 8, so f′(2) = 4</li>
+        <li>Same point and same slope, so the track is continuous and smooth with no kink.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="note">Tip: the hollow marker at (0, −12) is f’s y-intercept; it is not part of the ride because x = 0 is outside 2 ≤ x ≤ 6.</p>
+</main>
+
+<script>
+(function(){
+"use strict";
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),wrap=document.getElementById("wrap"),
+    tip=document.getElementById("tip"),readout=document.getElementById("readout");
+var G="#ff7b54",F="#4cc9f0";
+var g=function(x){return x*x*x-x*x-4*x+4};
+var f=function(x){return -x*x+8*x-12};
+var s13=Math.sqrt(13),xMax=(1-s13)/3,xMin=(1+s13)/3;
+var fns=[
+  {id:"g",fn:g,lo:-2,hi:2,color:G,el:document.getElementById("showG")},
+  {id:"f",fn:f,lo:2,hi:6,color:F,el:document.getElementById("showF")}
+];
+var ext=document.getElementById("showExt");
+var HOME={x0:-3.5,x1:7.5,y0:-14,y1:9};
+var v=Object.assign({},HOME);
+var W=0,H=0,dpr=1,hover=null,drag=null;
+
+// key points: [x,y,label,color,func-id(s),hollow,dx,dy,align]
+var pts=[
+ [-2,0,"(−2, 0)",G,"g",0,-8,-10,"right"],
+ [1,0,"(1, 0)",G,"g",0,0,-12,"center"],
+ [2,0,"(2, 0) join",G,"gf",0,-6,18,"right"],
+ [0,4,"(0, 4)",G,"g",0,8,-8,"left"],
+ [xMax,g(xMax),"Local max ≈ (−0.869, 6.065)",G,"g",0,10,-6,"left"],
+ [xMin,g(xMin),"Local min ≈ (1.535, −0.879)",G,"g",0,8,18,"left"],
+ [6,0,"(6, 0)",F,"f",0,6,-12,"left"],
+ [4,4,"Vertex (4, 4)",F,"f",0,0,-14,"center"],
+ [0,-12,"(0, −12) outside domain",F,"f",1,8,-8,"left"]
+];
+function on(id){return id.split("").some(function(c){return fns.filter(function(o){return o.id===c})[0].el.checked})}
+
+function resize(){
+  dpr=window.devicePixelRatio||1;
+  var r=wrap.getBoundingClientRect();W=r.width;H=r.height;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  draw();
+}
+function X(x){return (x-v.x0)/(v.x1-v.x0)*W}
+function Y(y){return H-(y-v.y0)/(v.y1-v.y0)*H}
+function ix(px){return v.x0+px/W*(v.x1-v.x0)}
+function iy(py){return v.y0+(H-py)/H*(v.y1-v.y0)}
+function niceStep(range,target){
+  var raw=range/target,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;
+  return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p;
+}
+function fmt(n){return (Math.abs(n)<1e-9?0:+n.toFixed(3)).toString().replace("-","−")}
+
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  ctx.font="12px system-ui,sans-serif";
+  // grid
+  var sx=niceStep(v.x1-v.x0,Math.max(4,W/80)),sy=niceStep(v.y1-v.y0,Math.max(4,H/60));
+  ctx.lineWidth=1;ctx.strokeStyle="#21262d";ctx.fillStyle="#8b949e";
+  ctx.beginPath();
+  for(var gx=Math.ceil(v.x0/sx)*sx;gx<=v.x1;gx+=sx){var px=Math.round(X(gx))+.5;ctx.moveTo(px,0);ctx.lineTo(px,H)}
+  for(var gy=Math.ceil(v.y0/sy)*sy;gy<=v.y1;gy+=sy){var py=Math.round(Y(gy))+.5;ctx.moveTo(0,py);ctx.lineTo(W,py)}
+  ctx.stroke();
+  // axes
+  var ax=Math.min(Math.max(X(0),0),W),ay=Math.min(Math.max(Y(0),0),H);
+  ctx.strokeStyle="#6e7681";ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(0,ay);ctx.lineTo(W,ay);ctx.moveTo(ax,0);ctx.lineTo(ax,H);ctx.stroke();
+  // tick labels
+  ctx.textAlign="center";ctx.textBaseline="top";
+  for(gx=Math.ceil(v.x0/sx)*sx;gx<=v.x1;gx+=sx){
+    if(Math.abs(gx)<sx/2)continue;
+    ctx.fillText(fmt(gx),X(gx),Math.min(ay+4,H-16));
+  }
+  ctx.textAlign="right";ctx.textBaseline="middle";
+  for(gy=Math.ceil(v.y0/sy)*sy;gy<=v.y1;gy+=sy){
+    if(Math.abs(gy)<sy/2)continue;
+    ctx.fillText(fmt(gy),Math.max(ax-5,28),Y(gy));
+  }
+  ctx.textAlign="left";ctx.textBaseline="top";
+  ctx.fillText("x",W-14,Math.min(ay+4,H-16));ctx.fillText("y",Math.min(ax+6,W-14),4);
+
+  // axis of symmetry
+  if(on("f")){
+    ctx.setLineDash([6,5]);ctx.strokeStyle="rgba(76,201,240,.55)";ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(X(4),0);ctx.lineTo(X(4),H);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="rgba(76,201,240,.9)";ctx.textAlign="left";ctx.textBaseline="top";
+    ctx.fillText("axis x = 4",X(4)+6,6);
+  }
+  // curves
+  fns.forEach(function(o){
+    if(!o.el.checked)return;
+    if(ext.checked){
+      ctx.setLineDash([3,6]);ctx.globalAlpha=.45;ctx.strokeStyle=o.color;ctx.lineWidth=2;
+      plot(o.fn,v.x0,v.x1);ctx.setLineDash([]);ctx.globalAlpha=1;
+    }
+    ctx.strokeStyle=o.color;ctx.lineWidth=3.5;ctx.lineCap="round";ctx.lineJoin="round";
+    plot(o.fn,o.lo,o.hi);
+  });
+  // points
+  pts.forEach(function(p){
+    if(!on(p[4]))return;
+    var px=X(p[0]),py=Y(p[1]);
+    if(px<-20||px>W+20||py<-20||py>H+20)return;
+    ctx.beginPath();ctx.arc(px,py,5.5,0,7);
+    if(p[5]){ctx.fillStyle="#161b22";ctx.fill();ctx.strokeStyle=p[3];ctx.lineWidth=2;ctx.stroke()}
+    else{ctx.fillStyle=p[3];ctx.fill();ctx.strokeStyle="#0d1117";ctx.lineWidth=1.5;ctx.stroke()}
+    ctx.font="600 12px system-ui,sans-serif";ctx.fillStyle="#e6edf3";ctx.textAlign=p[8];ctx.textBaseline="alphabetic";
+    ctx.strokeStyle="rgba(13,17,23,.85)";ctx.lineWidth=3;ctx.strokeText(p[2],px+p[6],py+p[7]);ctx.fillText(p[2],px+p[6],py+p[7]);
+  });
+  // hover
+  if(hover){
+    var hx=hover.px;
+    ctx.strokeStyle="rgba(230,237,243,.25)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx,0);ctx.lineTo(hx,H);ctx.stroke();
+  }
+}
+function plot(fn,lo,hi){
+  var a=Math.max(lo,v.x0-1),b=Math.min(hi,v.x1+1);
+  if(a>=b)return;
+  var n=Math.max(40,Math.ceil(W)),first=true;
+  ctx.beginPath();
+  for(var i=0;i<=n;i++){
+    var x=a+(b-a)*i/n,px=X(x),py=Y(fn(x));
+    if(first){ctx.moveTo(px,py);first=false}else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+}
+
+// interaction
+function inspect(px,py){
+  var x=ix(px),y=iy(py),best=null,bd=1e9;
+  fns.forEach(function(o){
+    if(!o.el.checked||x<o.lo||x>o.hi)return;
+    var yy=o.fn(x),d=Math.abs(Y(yy)-py);
+    if(d<bd){bd=d;best={o:o,x:x,y:yy}}
+  });
+  hover={px:px,py:py};
+  var txt="Cursor: ("+fmt(x)+", "+fmt(y)+")";
+  if(best){
+    txt+="  ·  "+best.o.id+"("+fmt(best.x)+") = "+fmt(best.y);
+    tip.innerHTML='<span class="sw" style="background:'+best.o.color+'"></span> '+best.o.id+'('+fmt(best.x)+') = '+fmt(best.y);
+    tip.style.display="block";
+    var tx=Math.min(Math.max(X(best.x)+12,4),W-tip.offsetWidth-4),ty=Math.min(Math.max(Y(best.y)-34,4),H-30);
+    tip.style.left=tx+"px";tip.style.top=ty+"px";
+    draw();
+    ctx.beginPath();ctx.arc(X(best.x),Y(best.y),6.5,0,7);ctx.fillStyle=best.o.color;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.stroke();
+  }else{tip.style.display="none";draw()}
+  readout.textContent=txt;
+}
+var pointers=new Map(),pinch0=null,moved=0;
+cv.addEventListener("pointerdown",function(e){
+  cv.setPointerCapture(e.pointerId);
+  var r=cv.getBoundingClientRect();
+  pointers.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top});
+  drag={x:e.clientX,y:e.clientY};moved=0;cv.classList.add("drag");
+  if(pointers.size===2)pinch0=pdist();
+});
+cv.addEventListener("pointermove",function(e){
+  var r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:px,y:py});
+  if(pointers.size===2&&pinch0){
+    var d=pdist(),c=pcenter();zoom(pinch0/d,c.x,c.y);pinch0=d;moved=99;return;
+  }
+  if(drag&&pointers.size===1){
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);
+    var ux=(v.x1-v.x0)/W,uy=(v.y1-v.y0)/H;
+    v.x0-=dx*ux;v.x1-=dx*ux;v.y0+=dy*uy;v.y1+=dy*uy;
+    drag={x:e.clientX,y:e.clientY};
+    if(moved>4){hover=null;tip.style.display="none";draw()}
+  }else if(e.pointerType!=="touch"){inspect(px,py)}
+});
+function end(e){
+  var r=cv.getBoundingClientRect();
+  if(drag&&moved<=4)inspect(e.clientX-r.left,e.clientY-r.top); // tap
+  pointers.delete(e.pointerId);pinch0=null;if(!pointers.size){drag=null;cv.classList.remove("drag")}
+}
+cv.addEventListener("pointerup",end);
+cv.addEventListener("pointercancel",end);
+cv.addEventListener("pointerleave",function(e){if(e.pointerType!=="touch"&&!drag){hover=null;tip.style.display="none";draw()}});
+function pdist(){var a=[...pointers.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1}
+function pcenter(){var a=[...pointers.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}
+function zoom(k,px,py){
+  k=Math.min(Math.max(k,.2),5);
+  var w=v.x1-v.x0,h=v.y1-v.y0;
+  if((k<1&&w<0.5)||(k>1&&w>400))return;
+  var cx=ix(px),cy=iy(py);
+  v.x0=cx-(cx-v.x0)*k;v.x1=cx+(v.x1-cx)*k;
+  v.y0=cy-(cy-v.y0)*k;v.y1=cy+(v.y1-cy)*k;
+  hover=null;tip.style.display="none";draw();
+}
+cv.addEventListener("wheel",function(e){
+  e.preventDefault();var r=cv.getBoundingClientRect();
+  zoom(e.deltaY>0?1.12:1/1.12,e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+document.getElementById("zin").onclick=function(){zoom(1/1.3,W/2,H/2)};
+document.getElementById("zout").onclick=function(){zoom(1.3,W/2,H/2)};
+document.getElementById("reset").onclick=function(){v=Object.assign({},HOME);hover=null;tip.style.display="none";draw()};
+fns.forEach(function(o){o.el.addEventListener("change",function(){hover=null;tip.style.display="none";draw()})});
+ext.addEventListener("change",draw);
+window.addEventListener("resize",resize);
+if(window.ResizeObserver)new ResizeObserver(resize).observe(wrap);
+resize();
+})();
+</script>
+</body>
+</html>
